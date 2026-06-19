@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ramavath Kishore Naik — 3D Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --accent:#00f5c4;
+  --accent2:#ff6b6b;
+  --accent3:#a78bfa;
+  --accent4:#fabc38;
+  --bg:#040408;
+  --text:#e8e8ff;
+  --text2:#8888aa;
+  --text3:#4a4a6a;
+  --glass:rgba(255,255,255,0.04);
+  --glass-border:rgba(255,255,255,0.08);
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow-x:hidden;cursor:none;}
+
+/* CURSOR */
+#cursor{position:fixed;width:12px;height:12px;background:var(--accent);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width 0.2s,height 0.2s;mix-blend-mode:difference;}
+#cursor-trail{position:fixed;width:36px;height:36px;border:1px solid rgba(0,245,196,0.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:left 0.12s ease,top 0.12s ease;}
+
+/* CANVAS */
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;}
+
+/* LOADER */
+#loader{position:fixed;inset:0;z-index:10000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;transition:opacity 0.8s ease;}
+.loader-bar{width:200px;height:2px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;}
+.loader-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:2px;transition:width 0.05s linear;}
+.loader-text{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--text2);letter-spacing:0.1em;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.25rem 3rem;pointer-events:none;background:rgba(4,4,8,0.6);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,0.04);}
+.nav-logo{pointer-events:all;font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;color:var(--accent);letter-spacing:-0.02em;text-shadow:0 0 20px rgba(0,245,196,0.4);}
+.nav-links{pointer-events:all;display:flex;gap:2rem;list-style:none;}
+.nav-links a{color:var(--text2);text-decoration:none;font-size:0.78rem;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;transition:color 0.2s;font-family:'DM Mono',monospace;}
+.nav-links a:hover{color:var(--accent);}
+
+/* SCROLL CONTAINER */
+#scroll-container{position:relative;z-index:10;pointer-events:none;}
+.panel{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:6rem 3rem;pointer-events:none;}
+.panel-content{pointer-events:all;}
+
+/* HERO */
+.hero-content{text-align:center;max-width:780px;}
+.hero-label{font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent);margin-bottom:1.5rem;opacity:0;animation:fadeUp 0.8s 0.3s ease forwards;}
+.hero-name{font-family:'Syne',sans-serif;font-size:clamp(2.8rem,7vw,6rem);font-weight:800;line-height:0.95;letter-spacing:-0.04em;margin-bottom:1.5rem;opacity:0;animation:fadeUp 0.8s 0.5s ease forwards;}
+.hero-name .line1{display:block;color:var(--text);}
+.hero-name .line2{display:block;background:linear-gradient(135deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-sub{font-size:1rem;color:var(--text2);font-weight:300;line-height:1.8;margin-bottom:2.5rem;opacity:0;animation:fadeUp 0.8s 0.7s ease forwards;}
+.hero-badges{display:flex;gap:0.6rem;flex-wrap:wrap;justify-content:center;margin-bottom:3rem;opacity:0;animation:fadeUp 0.8s 0.9s ease forwards;}
+.hbadge{font-family:'DM Mono',monospace;font-size:0.68rem;padding:5px 13px;border-radius:100px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:var(--text2);letter-spacing:0.04em;}
+.hbadge.green{background:rgba(0,245,196,0.08);border-color:rgba(0,245,196,0.25);color:var(--accent);}
+.hbadge.pink{background:rgba(255,107,107,0.08);border-color:rgba(255,107,107,0.25);color:var(--accent2);}
+.hbadge.purple{background:rgba(167,139,250,0.08);border-color:rgba(167,139,250,0.25);color:var(--accent3);}
+.hbadge.amber{background:rgba(250,188,56,0.08);border-color:rgba(250,188,56,0.25);color:var(--accent4);}
+.scroll-hint{opacity:0;animation:fadeUp 0.8s 1.2s ease forwards;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text2);}
+.scroll-hint span{font-size:0.7rem;font-family:'DM Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;}
+.scroll-arrow{width:1px;height:40px;background:linear-gradient(to bottom,var(--accent),transparent);animation:scrollPulse 2s infinite;}
+@keyframes scrollPulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* SECTION COMMONS */
+.s-label{font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--accent);margin-bottom:0.75rem;}
+.s-title{font-family:'Syne',sans-serif;font-size:clamp(2rem,4vw,3.2rem);font-weight:800;letter-spacing:-0.03em;margin-bottom:2.5rem;line-height:1.1;}
+
+/* ABOUT */
+.about-wrap{max-width:950px;width:100%;}
+.about-grid{display:grid;grid-template-columns:1.2fr 0.8fr;gap:3rem;align-items:start;}
+.about-p{font-size:1rem;color:var(--text2);font-weight:300;line-height:1.9;margin-bottom:1.25rem;}
+.about-p strong{color:var(--text);font-weight:500;}
+.kpi-stack{display:flex;flex-direction:column;gap:1rem;}
+.kpi{background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;padding:1.2rem 1.5rem;backdrop-filter:blur(12px);position:relative;overflow:hidden;transition:border-color 0.3s,transform 0.3s;}
+.kpi:hover{border-color:rgba(0,245,196,0.3);transform:translateX(6px);}
+.kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--kpi-color,var(--accent));border-radius:0 2px 2px 0;}
+.kpi-val{font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;color:var(--kpi-color,var(--accent));letter-spacing:-0.02em;line-height:1;}
+.kpi-desc{font-size:0.8rem;color:var(--text2);margin-top:3px;}
+
+/* SKILLS */
+.skills-wrap{max-width:1100px;width:100%;}
+.skills-category{margin-bottom:3rem;}
+.skills-cat-label{font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem;padding-left:2px;}
+.skills-3d-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.25rem;}
+.skills-3d-grid.cols3{grid-template-columns:repeat(3,1fr);}
+.skill-cube{background:var(--glass);border:1px solid var(--glass-border);border-radius:16px;padding:1.5rem 1.25rem;backdrop-filter:blur(12px);position:relative;overflow:hidden;cursor:default;transition:transform 0.4s cubic-bezier(0.23,1,0.32,1),border-color 0.3s,box-shadow 0.4s;transform-style:preserve-3d;}
+.skill-cube:hover{transform:translateY(-8px) rotateX(4deg) rotateY(-2deg);border-color:var(--sc-color,rgba(0,245,196,0.4));box-shadow:0 20px 50px rgba(0,0,0,0.4),0 0 30px var(--sc-glow,rgba(0,245,196,0.1));}
+.skill-cube::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at top left,var(--sc-glow,rgba(0,245,196,0.06)),transparent 60%);pointer-events:none;}
+.sc-icon{font-size:1.6rem;margin-bottom:0.75rem;display:block;}
+.sc-name{font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;margin-bottom:0.35rem;letter-spacing:-0.01em;}
+.sc-desc{font-size:0.75rem;color:var(--text2);line-height:1.5;font-weight:300;}
+.sc-level{margin-top:0.85rem;height:2px;border-radius:2px;background:rgba(255,255,255,0.06);overflow:hidden;}
+.sc-level-fill{height:100%;border-radius:2px;background:var(--sc-color,var(--accent));}
+
+/* CERTS */
+.certs-outer{max-width:1050px;width:100%;}
+.certs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-bottom:1.5rem;}
+.certs-grid.cols2{grid-template-columns:repeat(2,1fr);}
+.cert-card-link{text-decoration:none;display:block;}
+.cert-preview-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:16px;overflow:hidden;transition:transform 0.35s cubic-bezier(0.23,1,0.32,1),border-color 0.3s,box-shadow 0.35s;height:100%;display:flex;flex-direction:column;}
+.cert-card-link:hover .cert-preview-card{transform:translateY(-6px) scale(1.01);border-color:rgba(0,245,196,0.35);box-shadow:0 20px 60px rgba(0,0,0,0.45),0 0 30px rgba(0,245,196,0.08);}
+.cert-preview-img{height:140px;position:relative;overflow:hidden;flex-shrink:0;}
+.cert-open-hint{position:absolute;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:0.78rem;font-family:'DM Mono',monospace;letter-spacing:0.08em;opacity:0;transition:opacity 0.25s;}
+.cert-card-link:hover .cert-open-hint{opacity:1;}
+.cert-card-body{padding:1rem 1.25rem;flex:1;}
+.cert-card-body h4{font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;margin-bottom:4px;line-height:1.3;}
+.cert-card-body p{font-size:0.75rem;color:var(--text2);font-weight:300;line-height:1.5;margin-bottom:0.6rem;}
+.cert-tag{display:inline-block;font-size:0.62rem;font-family:'DM Mono',monospace;padding:2px 9px;border-radius:100px;background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.25);color:var(--accent3);letter-spacing:0.04em;}
+.no-link-note{font-size:0.62rem;color:var(--text3);font-family:'DM Mono',monospace;margin-top:4px;display:block;}
+
+/* EDUCATION TIMELINE */
+.edu-outer{max-width:900px;width:100%;}
+.edu-timeline{position:relative;padding-left:2.5rem;}
+.edu-timeline::before{content:'';position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:linear-gradient(to bottom,var(--accent),var(--accent3),var(--accent2),rgba(255,255,255,0.05));}
+.edu-item{position:relative;margin-bottom:2.5rem;}
+.edu-item:last-child{margin-bottom:0;}
+.edu-dot{position:absolute;left:-2.5rem;top:1.5rem;width:18px;height:18px;border-radius:50%;border:2px solid var(--dot-color,var(--accent));background:var(--bg);box-shadow:0 0 12px var(--dot-glow,rgba(0,245,196,0.4));display:flex;align-items:center;justify-content:center;}
+.edu-dot-inner{width:6px;height:6px;border-radius:50%;background:var(--dot-color,var(--accent));}
+.edu-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;padding:1.5rem 1.75rem;backdrop-filter:blur(12px);transition:border-color 0.3s,transform 0.3s;position:relative;overflow:hidden;}
+.edu-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dot-color,var(--accent));border-radius:0 2px 2px 0;}
+.edu-card:hover{border-color:rgba(0,245,196,0.25);transform:translateX(4px);}
+.edu-period{font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.1em;color:var(--dot-color,var(--accent));margin-bottom:0.4rem;}
+.edu-school{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;letter-spacing:-0.01em;margin-bottom:0.25rem;}
+.edu-detail{font-size:0.85rem;color:var(--text2);font-weight:300;}
+.edu-result{display:inline-block;margin-top:0.6rem;font-family:'DM Mono',monospace;font-size:0.7rem;padding:3px 12px;border-radius:100px;background:rgba(0,245,196,0.08);border:1px solid rgba(0,245,196,0.2);color:var(--accent);}
+.edu-pills{display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;}
+.edu-pill{font-size:0.68rem;padding:3px 10px;border-radius:100px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);color:var(--text2);font-family:'DM Mono',monospace;}
+
+/* CONTACT */
+.contact-wrap{max-width:700px;width:100%;text-align:center;}
+.contact-intro{font-size:1rem;color:var(--text2);font-weight:300;line-height:1.8;margin-bottom:3rem;}
+.contact-links{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:2.5rem;}
+.contact-link{background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;padding:1.5rem;text-decoration:none;transition:transform 0.3s,border-color 0.3s,box-shadow 0.3s;display:flex;flex-direction:column;align-items:center;gap:0.75rem;}
+.contact-link:hover{transform:translateY(-4px);border-color:rgba(0,245,196,0.3);box-shadow:0 12px 40px rgba(0,0,0,0.3);}
+.cl-icon{font-size:1.5rem;}
+.cl-label{font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);}
+.cl-value{font-size:0.85rem;color:var(--text);font-weight:400;}
+.cta-btn{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#040408;text-decoration:none;padding:1rem 2.5rem;border-radius:50px;font-weight:600;font-size:0.9rem;letter-spacing:0.04em;font-family:'DM Mono',monospace;transition:transform 0.2s,box-shadow 0.2s;}
+.cta-btn:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,245,196,0.35);}
+
+/* FOOTER */
+footer{position:relative;z-index:10;border-top:1px solid var(--glass-border);padding:2rem 3rem;display:flex;align-items:center;justify-content:space-between;pointer-events:all;}
+.footer-logo{font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);font-size:0.95rem;}
+.footer-text{font-size:0.75rem;color:var(--text2);font-family:'DM Mono',monospace;letter-spacing:0.04em;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity 0.8s ease,transform 0.8s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+@media(max-width:900px){
+  nav{padding:1rem 1.5rem;}
+  .nav-links{gap:1.25rem;}
+  .panel{padding:5rem 1.5rem;}
+  .about-grid,.skills-3d-grid,.skills-3d-grid.cols3,.certs-grid,.certs-grid.cols2{grid-template-columns:1fr 1fr;}
+  .contact-links{grid-template-columns:1fr;}
+}
+@media(max-width:600px){
+  .nav-links{display:none;}
+  .panel{padding:5rem 1.25rem;}
+  .about-grid,.skills-3d-grid,.skills-3d-grid.cols3,.certs-grid,.certs-grid.cols2{grid-template-columns:1fr;}
+  footer{flex-direction:column;gap:0.5rem;text-align:center;}
+  .edu-timeline{padding-left:2rem;}
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="loader-text">INITIALIZING 3D SPACE</div>
+  <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+  <div class="loader-text" id="loader-pct">0%</div>
+</div>
+
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">KN.</div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#certifications">Certifications</a></li>
+    <li><a href="#education">Education</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<div id="scroll-container">
+
+<!-- ═══════════════════ HERO ═══════════════════ -->
+<div class="panel" id="hero">
+  <div class="hero-content panel-content">
+    <div class="hero-label">Data Science Undergraduate · CSD · GVPCE(A) 2028</div>
+    <h1 class="hero-name">
+      <span class="line1">Ramavath</span>
+      <span class="line2">Kishore Naik</span>
+    </h1>
+    <p class="hero-sub">
+      Data Analyst · ML Enthusiast · Developer · Creative Designer<br/>
+      Building data-driven solutions from Andhra Pradesh, India
+    </p>
+    <div class="hero-badges">
+      <span class="hbadge green">📊Excel Expert</span>
+      <span class="hbadge green">🐍 Python</span>
+      <span class="hbadge green">📊 Power BI</span>
+      <span class="hbadge amber">🗄️ SQL</span>
+      <span class="hbadge purple">🤖 Machine Learning</span>
+      <span class="hbadge purple">✨ Generative AI</span>
+      <span class="hbadge amber">☕ Java</span>
+      <span class="hbadge pink">🎨 Design</span>
+      <span class="hbadge">120+ LeetCode</span>
+    </div>
+    <div class="scroll-hint">
+      <span>Scroll to explore</span>
+      <div class="scroll-arrow"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ ABOUT ═══════════════════ -->
+<div class="panel" id="about">
+  <div class="about-wrap panel-content reveal">
+    <p class="s-label">01 / About</p>
+    <h2 class="s-title">Data Scientist<br/><span style="color:var(--text2)">in the making.</span></h2>
+    <div class="about-grid">
+      <div>
+        <p class="about-p">I'm <strong>Ramavath Kishore Naik</strong>, a B.Tech student in <strong>CSE (Data Science)</strong> at Gayatri Vidya Parishad College of Engineering (Autonomous), Visakhapatnam — graduating in 2028.</p>
+        <p class="about-p">I work across the full data stack — from <strong>SQL queries</strong> and <strong>Excel dashboards</strong> to <strong>Power BI visualizations</strong>, <strong>Python ML models</strong>, and <strong>Generative AI</strong> experiments. I've backed these with real certifications from Deloitte, Microsoft, and HackerRank.</p>
+        <p class="about-p">Beyond data, I'm a <strong>creative at heart</strong> — designing banners, editing videos, and crafting visuals. I've solved <strong>120+ problems on LeetCode</strong> and I'm always open to internships and collaborative projects.</p>
+      </div>
+      <div class="kpi-stack">
+        <div class="kpi" style="--kpi-color:#00f5c4">
+          <div class="kpi-val">120+</div>
+          <div class="kpi-desc">LeetCode problems solved</div>
+        </div>
+        <div class="kpi" style="--kpi-color:#a78bfa">
+          <div class="kpi-val">5</div>
+          <div class="kpi-desc">Industry certifications earned</div>
+        </div>
+        <div class="kpi" style="--kpi-color:#ff6b6b">
+          <div class="kpi-val">2028</div>
+          <div class="kpi-desc">Expected graduation</div>
+        </div>
+        <div class="kpi" style="--kpi-color:#fabc38">
+          <div class="kpi-val">DS</div>
+          <div class="kpi-desc">CSE (Data Science) specialization</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SKILLS ═══════════════════ -->
+<div class="panel" id="skills">
+  <div class="skills-wrap panel-content reveal">
+    <p class="s-label">02 / Skills</p>
+    <h2 class="s-title">What I bring<br/><span style="color:var(--text2)">to the table.</span></h2>
+
+    <!-- Data & Analytics -->
+    <div class="skills-category">
+      <div class="skills-cat-label">── Data & Analytics</div>
+      <div class="skills-3d-grid">
+        <div class="skill-cube" style="--sc-color:#00f5c4;--sc-glow:rgba(0,245,196,0.08)">
+          <span class="sc-icon">📊</span>
+          <div class="sc-name">Power BI</div>
+          <div class="sc-desc">Interactive dashboards, DAX formulas, data modeling & visual reporting.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:85%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#fabc38;--sc-glow:rgba(250,188,56,0.08)">
+          <span class="sc-icon">🗄️</span>
+          <div class="sc-name">SQL</div>
+          <div class="sc-desc">Basic to advanced — joins, subqueries, aggregations, window functions.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:88%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#00f5c4;--sc-glow:rgba(0,245,196,0.08)">
+          <span class="sc-icon">📗</span>
+          <div class="sc-name">Microsoft Excel</div>
+          <div class="sc-desc">Advanced formulas, pivot tables, VLOOKUP, charts & data analysis.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:90%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#a78bfa;--sc-glow:rgba(167,139,250,0.08)">
+          <span class="sc-icon">📈</span>
+          <div class="sc-name">Data Analytics</div>
+          <div class="sc-desc">Real-world analytics & forensic technology via Deloitte simulation.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:80%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Programming -->
+    <div class="skills-category">
+      <div class="skills-cat-label">── Programming & Development</div>
+      <div class="skills-3d-grid">
+        <div class="skill-cube" style="--sc-color:#fabc38;--sc-glow:rgba(250,188,56,0.08)">
+          <span class="sc-icon">🐍</span>
+          <div class="sc-name">Python</div>
+          <div class="sc-desc">Data manipulation, scripting, libraries like Pandas & NumPy.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:82%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#ff6b6b;--sc-glow:rgba(255,107,107,0.08)">
+          <span class="sc-icon">☕</span>
+          <div class="sc-name">Java</div>
+          <div class="sc-desc">OOP, data structures & algorithms. HackerRank certified.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:85%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#a78bfa;--sc-glow:rgba(167,139,250,0.08)">
+          <span class="sc-icon">⚙️</span>
+          <div class="sc-name">C Programming</div>
+          <div class="sc-desc">Pointers, memory management & low-level system fundamentals.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:75%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#00f5c4;--sc-glow:rgba(0,245,196,0.08)">
+          <span class="sc-icon">🧩</span>
+          <div class="sc-name">Problem Solving</div>
+          <div class="sc-desc">120+ LeetCode — patterns, logic & DSA mastery.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:80%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI & ML -->
+    <div class="skills-category">
+      <div class="skills-cat-label">── AI & Machine Learning</div>
+      <div class="skills-3d-grid cols3">
+        <div class="skill-cube" style="--sc-color:#a78bfa;--sc-glow:rgba(167,139,250,0.08)">
+          <span class="sc-icon">🤖</span>
+          <div class="sc-name">Machine Learning</div>
+          <div class="sc-desc">Supervised & unsupervised learning, model training & evaluation.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:72%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#ff6b6b;--sc-glow:rgba(255,107,107,0.08)">
+          <span class="sc-icon">✨</span>
+          <div class="sc-name">Generative AI</div>
+          <div class="sc-desc">Prompt engineering, LLM tools, AI-assisted workflows & applications.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:70%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#fabc38;--sc-glow:rgba(250,188,56,0.08)">
+          <span class="sc-icon">📉</span>
+          <div class="sc-name">Data Visualization</div>
+          <div class="sc-desc">Charts, graphs, storytelling through data via Power BI & Excel.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:85%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Creative -->
+    <div class="skills-category" style="margin-bottom:0">
+      <div class="skills-cat-label">── Creative & Productivity</div>
+      <div class="skills-3d-grid">
+        <div class="skill-cube" style="--sc-color:#ff6b6b;--sc-glow:rgba(255,107,107,0.08)">
+          <span class="sc-icon">🎨</span>
+          <div class="sc-name">Banner Design</div>
+          <div class="sc-desc">Visual layouts, typography & promotional creatives.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:88%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#a78bfa;--sc-glow:rgba(167,139,250,0.08)">
+          <span class="sc-icon">🎬</span>
+          <div class="sc-name">Video Editing</div>
+          <div class="sc-desc">Color grading, cuts, transitions & visual storytelling.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:82%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#00f5c4;--sc-glow:rgba(0,245,196,0.08)">
+          <span class="sc-icon">📑</span>
+          <div class="sc-name">MS PowerPoint</div>
+          <div class="sc-desc">Professional decks, data presentations & slide design.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:88%"></div></div>
+        </div>
+        <div class="skill-cube" style="--sc-color:#fabc38;--sc-glow:rgba(250,188,56,0.08)">
+          <span class="sc-icon">📝</span>
+          <div class="sc-name">MS Word</div>
+          <div class="sc-desc">Documentation, reports, professional formatting & templates.</div>
+          <div class="sc-level"><div class="sc-level-fill" style="width:85%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ CERTIFICATIONS ═══════════════════ -->
+<div class="panel" id="certifications">
+  <div class="certs-outer panel-content reveal">
+    <p class="s-label">03 / Certifications</p>
+    <h2 class="s-title">Verified &amp;<br/><span style="color:var(--text2)">Certified.</span></h2>
+
+    <!-- Row 1: 3 certs with links -->
+    <div class="certs-grid" style="margin-bottom:1.25rem;">
+      <!-- Microsoft Excel -->
+      <a href="https://www.coursera.org/account/accomplishments/professional-cert/GFN60DEXPXGN" target="_blank" rel="noopener" class="cert-card-link">
+        <div class="cert-preview-card">
+          <div class="cert-preview-img" style="background:linear-gradient(135deg,#185c37,#21a366);">
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.5rem;padding:1rem;">
+              <div style="font-size:2.5rem;">📗</div>
+              <div style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:#fff;text-align:center;">Microsoft Excel</div>
+              <div style="font-size:0.65rem;color:rgba(255,255,255,0.7);font-family:'DM Mono',monospace;text-align:center;">Certified Proficiency</div>
+            </div>
+            <div class="cert-open-hint">View Certificate ↗</div>
+          </div>
+          <div class="cert-card-body">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:7px;height:7px;border-radius:50%;background:#21a366;box-shadow:0 0 6px rgba(33,163,102,0.5);flex-shrink:0;"></div>
+              <h4>Microsoft Excel</h4>
+            </div>
+            <p>Certified proficiency in Excel — advanced formulas, pivot tables & data analysis.</p>
+            <span class="cert-tag" style="background:rgba(33,163,102,0.1);border-color:rgba(33,163,102,0.3);color:#21a366;">MICROSOFT · COURSERA</span>
+          </div>
+        </div>
+      </a>
+      
+      <!-- HackerRank Java -->
+      <a href="https://www.hackerrank.com/certificates/dbe87e4f2165" target="_blank" rel="noopener" class="cert-card-link">
+        <div class="cert-preview-card">
+          <div class="cert-preview-img" style="background:#1a1a24;">
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem;gap:0.5rem;">
+              <div style="width:36px;height:36px;background:#2ec866;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1rem;color:#fff;">H</div>
+              <div style="font-family:'Syne',sans-serif;font-size:0.8rem;font-weight:700;color:#fff;text-align:center;">Certificate of Accomplishment</div>
+              <div style="background:#1f2329;border:1px solid rgba(255,255,255,0.15);border-radius:4px;padding:3px 14px;"><span style="color:#fff;font-size:0.75rem;font-weight:600;">Java (Basic)</span></div>
+              <div style="font-size:0.65rem;color:rgba(255,255,255,0.5);font-family:'DM Mono',monospace;">Ramavath Kishore Naik</div>
+              <div style="font-size:0.6rem;color:rgba(255,255,255,0.3);font-family:'DM Mono',monospace;">04 Feb 2026 · DBE87E4F2165</div>
+            </div>
+            <div class="cert-open-hint">View Certificate ↗</div>
+          </div>
+          <div class="cert-card-body">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:7px;height:7px;border-radius:50%;background:#2ec866;box-shadow:0 0 6px rgba(46,200,102,0.6);flex-shrink:0;"></div>
+              <h4>Java (Basic) Certificate</h4>
+            </div>
+            <p>Passed HackerRank skill certification. Validates Java OOP, DSA & control flow.</p>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;">
+              <span class="cert-tag" style="background:rgba(46,200,102,0.1);border-color:rgba(46,200,102,0.3);color:#2ec866;">HACKERRANK</span>
+              <span style="font-size:0.6rem;color:var(--text3);font-family:'DM Mono',monospace;">04 FEB 2026</span>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <!-- Deloitte -->
+      <a href="https://www.theforage.com/completion-certificates/9PBTqmSxAf6zZTseP/io9DzWKe3PTsiS6GG_9PBTqmSxAf6zZTseP_69cf232b81f10941309f87f0_1775212881526_completion_certificate.pdf" target="_blank" rel="noopener" class="cert-card-link">
+        <div class="cert-preview-card">
+          <div class="cert-preview-img" style="background:#fff;">
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:1rem;gap:0.3rem;">
+              <div style="font-size:1.2rem;font-weight:900;color:#1a1a1a;font-family:'Syne',sans-serif;letter-spacing:-0.03em;">Deloitte<span style="color:#86bc25;">.</span></div>
+              <div style="width:100%;height:1px;background:#ccc;"></div>
+              <div style="font-size:0.75rem;font-weight:700;color:#1a1a1a;font-family:'Syne',sans-serif;">Ramavath Kishore naik</div>
+              <div style="font-size:0.72rem;font-weight:700;color:#1a1a1a;font-family:'Syne',sans-serif;">Data Analytics Job Simulation</div>
+              <div style="font-size:0.65rem;color:#555;">Certificate of Completion · April 3rd, 2026</div>
+              <div style="margin-top:auto;font-size:0.6rem;color:#999;">Data analysis · Forensic technology</div>
+            </div>
+            <div class="cert-open-hint" style="background:rgba(0,0,0,0.55);">View Certificate ↗</div>
+          </div>
+          <div class="cert-card-body">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:7px;height:7px;border-radius:50%;background:#86bc25;box-shadow:0 0 6px rgba(134,188,37,0.6);flex-shrink:0;"></div>
+              <h4>Data Analytics Job Simulation</h4>
+            </div>
+            <p>Data analysis & forensic technology. Issued by Deloitte Australia via Forage.</p>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;">
+              <span class="cert-tag" style="background:rgba(134,188,37,0.1);border-color:rgba(134,188,37,0.3);color:#86bc25;">DELOITTE · FORAGE</span>
+              <span style="font-size:0.6rem;color:var(--text3);font-family:'DM Mono',monospace;">03 APR 2026</span>
+            </div>
+          </div>
+        </div>
+      </a>
+
+      
+
+    </div>
+
+    <!-- Row 2: 2 certs -->
+    <div class="certs-grid cols2">
+
+      <!-- Power BI -->
+      <a href="https://www.mygreatlearning.com/certificate/DLSGFDQQ" target="_blank" rel="noopener" class="cert-card-link">
+        <div class="cert-preview-card">
+          <div class="cert-preview-img" style="background:linear-gradient(135deg,#1a1a2e,#f2c811 180%);">
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.5rem;padding:1rem;">
+              <div style="font-size:2rem;">📊</div>
+              <div style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:#fff;text-align:center;">Data Visualization</div>
+              <div style="font-size:0.72rem;font-weight:700;color:#f2c811;font-family:'DM Mono',monospace;">with Power BI</div>
+            </div>
+            <div class="cert-open-hint">View Certificate ↗</div>
+          </div>
+          <div class="cert-card-body">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:7px;height:7px;border-radius:50%;background:#f2c811;box-shadow:0 0 6px rgba(242,200,17,0.5);flex-shrink:0;"></div>
+              <h4>Data Visualization with Power BI</h4>
+            </div>
+            <p>Building interactive dashboards, reports & visual analytics using Microsoft Power BI.</p>
+            <span class="cert-tag" style="background:rgba(242,200,17,0.1);border-color:rgba(242,200,17,0.3);color:#f2c811;">GREAT LEARNING · DATA VIZ</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- SQL -->
+      <a href="https://www.hackerrank.com/certificates/dbe87e4f2165" target="_blank" rel="noopener" class="cert-card-link">
+        <div class="cert-preview-card">
+          <div class="cert-preview-img" style="background:linear-gradient(135deg,#0f0f1a,#336791 180%);">
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.5rem;padding:1rem;">
+              <div style="font-size:2rem;">🗄️</div>
+              <div style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:#fff;text-align:center;">SQL</div>
+              <div style="font-size:0.72rem;font-weight:600;color:#79b8e0;font-family:'DM Mono',monospace;">Basic to Advanced</div>
+            </div>
+            <div class="cert-open-hint">View Certificate ↗</div>
+          </div>
+          <div class="cert-card-body">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:7px;height:7px;border-radius:50%;background:#336791;box-shadow:0 0 6px rgba(51,103,145,0.5);flex-shrink:0;"></div>
+              <h4>SQL (Basic to Advanced)</h4>
+            </div>
+            <p>Comprehensive SQL from fundamentals to advanced — joins, subqueries, window functions.</p>
+            <span class="cert-tag" style="background:rgba(51,103,145,0.15);border-color:rgba(51,103,145,0.4);color:#79b8e0;">HACKERRANK · SQL</span>
+          </div>
+        </div>
+      </a>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ EDUCATION ═══════════════════ -->
+<div class="panel" id="education">
+  <div class="edu-outer panel-content reveal">
+    <p class="s-label">04 / Education</p>
+    <h2 class="s-title">The journey<br/><span style="color:var(--text2)">so far.</span></h2>
+
+    <div class="edu-timeline">
+
+      <!-- College -->
+      <div class="edu-item">
+        <div class="edu-dot" style="--dot-color:#00f5c4;--dot-glow:rgba(0,245,196,0.5);">
+          <div class="edu-dot-inner"></div>
+        </div>
+        <div class="edu-card" style="--dot-color:#00f5c4;">
+          <div class="edu-period">2024 — 2028 (Ongoing)</div>
+          <div class="edu-school">Gayatri Vidya Parishad College of Engineering (Autonomous)</div>
+          <div class="edu-detail">Visakhapatnam, Andhra Pradesh</div>
+          <div class="edu-pills">
+            <span class="edu-pill">B.Tech</span>
+            <span class="edu-pill">CSE (Data Science)</span>
+            <span class="edu-pill">GVPCE(A)</span>
+            <span class="edu-pill">Batch of 2028</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Intermediate -->
+      <div class="edu-item">
+        <div class="edu-dot" style="--dot-color:#a78bfa;--dot-glow:rgba(167,139,250,0.5);">
+          <div class="edu-dot-inner"></div>
+        </div>
+        <div class="edu-card" style="--dot-color:#a78bfa;">
+          <div class="edu-period">2022 — 2024</div>
+          <div class="edu-school">Sri Chaitanya Junior College</div>
+          <div class="edu-detail">Vijayawada, Andhra Pradesh</div>
+          <span class="edu-result" style="background:rgba(167,139,250,0.1);border-color:rgba(167,139,250,0.3);color:#a78bfa;">94.3% · Intermediate (MPC)</span>
+          <div class="edu-pills">
+            <span class="edu-pill">Mathematics</span>
+            <span class="edu-pill">Physics</span>
+            <span class="edu-pill">Chemistry</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Class 10 -->
+      <div class="edu-item">
+        <div class="edu-dot" style="--dot-color:#fabc38;--dot-glow:rgba(250,188,56,0.5);">
+          <div class="edu-dot-inner"></div>
+        </div>
+        <div class="edu-card" style="--dot-color:#fabc38;">
+          <div class="edu-period">Until 2022</div>
+          <div class="edu-school">Bhashyam High School</div>
+          <div class="edu-detail">Guntur, Andhra Pradesh</div>
+          <span class="edu-result" style="background:rgba(250,188,56,0.1);border-color:rgba(250,188,56,0.3);color:#fabc38;">89% · SSC (Class 10) · 2022</span>
+          <div class="edu-pills">
+            <span class="edu-pill">Class 10</span>
+            <span class="edu-pill">SSC Board</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZPHS Durgi -->
+      <div class="edu-item">
+        <div class="edu-dot" style="--dot-color:#ff6b6b;--dot-glow:rgba(255,107,107,0.5);">
+          <div class="edu-dot-inner"></div>
+        </div>
+        <div class="edu-card" style="--dot-color:#ff6b6b;">
+          <div class="edu-period">Classes 6th – 7th</div>
+          <div class="edu-school">ZPHS Durgi</div>
+          <div class="edu-detail">Durgi, Andhra Pradesh</div>
+          <div class="edu-pills">
+            <span class="edu-pill">Classes 6 & 7</span>
+            <span class="edu-pill">English Medium</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- St. Ann's -->
+      <div class="edu-item" style="margin-bottom:0;">
+        <div class="edu-dot" style="--dot-color:#00f5c4;--dot-glow:rgba(0,245,196,0.4);opacity:0.6;">
+          <div class="edu-dot-inner"></div>
+        </div>
+        <div class="edu-card" style="--dot-color:#00f5c4;opacity:0.8;">
+          <div class="edu-period">Classes 1st – 5th</div>
+          <div class="edu-school">St. Ann's E.M School</div>
+          <div class="edu-detail">Macherla, Andhra Pradesh</div>
+          <div class="edu-pills">
+            <span class="edu-pill">Primary Schooling</span>
+            <span class="edu-pill">English Medium</span>
+            <span class="edu-pill">Classes 1 – 5</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ CONTACT ═══════════════════ -->
+<div class="panel" id="contact">
+  <div class="contact-wrap panel-content reveal">
+    <p class="s-label">05 / Contact</p>
+    <h2 class="s-title">Let's build<br/><span style="color:var(--text2)">something.</span></h2>
+    <p class="contact-intro">Open to internships, data projects, collaborations & creative work.<br/>Reach out — I respond fast.</p>
+    <div class="contact-links">
+      <a href="tel:9505242304" class="contact-link">
+        <span class="cl-icon">📞</span>
+        <span class="cl-label">Phone</span>
+        <span class="cl-value">+91 9505242304</span>
+      </a>
+      <a href="mailto:ramavathkishorenaik333@gmail.com" class="contact-link">
+        <span class="cl-icon">✉️</span>
+        <span class="cl-label">Email</span>
+        <span class="cl-value">ramavathkishorenaik333@gmail.com</span>
+      </a>
+      <a href="https://www.linkedin.com/in/ramavath-kishore-naik" target="_blank" class="contact-link">
+        <span class="cl-icon">💼</span>
+        <span class="cl-label">LinkedIn</span>
+        <span class="cl-value">ramavath-kishore-naik</span>
+      </a>
+      <div class="contact-link" style="cursor:default;">
+        <span class="cl-icon">📍</span>
+        <span class="cl-label">Location</span>
+        <span class="cl-value">Macherla, Andhra Pradesh</span>
+      </div>
+    </div>
+    <a href="mailto:ramavathkishorenaik333@gmail.com" class="cta-btn">Say Hello →</a>
+  </div>
+</div>
+
+</div><!-- end scroll-container -->
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">KN.</div>
+  <div class="footer-text">RAMAVATH KISHORE NAIK · CSE (DATA SCIENCE) · GVPCE(A) 2028</div>
+  <div class="footer-text" style="color:var(--accent);opacity:0.6;">✦ OPEN TO WORK</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ─── LOADER ───────────────────────────────────────────────
+const loaderFill=document.getElementById('loader-fill');
+const loaderPct=document.getElementById('loader-pct');
+const loader=document.getElementById('loader');
+let pct=0;
+const loadInt=setInterval(()=>{
+  pct+=Math.random()*8+2;
+  if(pct>=100){pct=100;clearInterval(loadInt);setTimeout(hideLoader,300);}
+  loaderFill.style.width=pct+'%';
+  loaderPct.textContent=Math.floor(pct)+'%';
+},60);
+function hideLoader(){loader.style.opacity='0';setTimeout(()=>loader.style.display='none',800);}
+
+// ─── CURSOR ───────────────────────────────────────────────
+const cursor=document.getElementById('cursor');
+const trail=document.getElementById('cursor-trail');
+document.addEventListener('mousemove',e=>{
+  cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px';
+  trail.style.left=e.clientX+'px';trail.style.top=e.clientY+'px';
+});
+document.querySelectorAll('a,button,.skill-cube,.kpi,.cert-preview-card,.contact-link,.edu-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.width='20px';cursor.style.height='20px';});
+  el.addEventListener('mouseleave',()=>{cursor.style.width='12px';cursor.style.height='12px';});
+});
+
+// ─── THREE.JS BACKGROUND ──────────────────────────────────
+const canvas=document.getElementById('bg-canvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,200);
+camera.position.set(0,0,20);
+
+// Particles
+const N=2000;
+const pos=new Float32Array(N*3);
+const col=new Float32Array(N*3);
+const palette=[new THREE.Color('#00f5c4'),new THREE.Color('#a78bfa'),new THREE.Color('#ff6b6b'),new THREE.Color('#fabc38'),new THREE.Color('#ffffff')];
+for(let i=0;i<N;i++){
+  const r=50+Math.random()*35,theta=Math.random()*Math.PI*2,phi=Math.acos(2*Math.random()-1);
+  pos[i*3]=r*Math.sin(phi)*Math.cos(theta);pos[i*3+1]=r*Math.sin(phi)*Math.sin(theta);pos[i*3+2]=r*Math.cos(phi);
+  const c=palette[Math.floor(Math.random()*palette.length)];
+  col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+}
+const geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+const mat=new THREE.PointsMaterial({size:0.16,vertexColors:true,transparent:true,opacity:0.7,sizeAttenuation:true});
+const particles=new THREE.Points(geo,mat);
+scene.add(particles);
+
+// Crystals
+function makeCrystal(x,y,z,color,s=1){
+  const g=new THREE.OctahedronGeometry(s,0);
+  const m=new THREE.MeshPhongMaterial({color,emissive:color,emissiveIntensity:0.15,transparent:true,opacity:0.55,wireframe:false});
+  const wm=new THREE.MeshBasicMaterial({color,wireframe:true,transparent:true,opacity:0.2});
+  const grp=new THREE.Group();
+  grp.add(new THREE.Mesh(g,m));grp.add(new THREE.Mesh(new THREE.OctahedronGeometry(s*1.02,0),wm));
+  grp.position.set(x,y,z);grp.userData={speed:Math.random()*0.4+0.2,offset:Math.random()*Math.PI*2};
+  return grp;
+}
+const crystals=[
+  makeCrystal(-8,3,-5,0x00f5c4,0.8),makeCrystal(9,-2,-8,0xa78bfa,1.1),
+  makeCrystal(-5,-5,-6,0xff6b6b,0.7),makeCrystal(6,5,-4,0x00f5c4,0.6),
+  makeCrystal(-10,1,-10,0xfabc38,0.9),makeCrystal(11,-4,-12,0xa78bfa,0.7),
+  makeCrystal(2,-8,-7,0xff6b6b,0.5),makeCrystal(-3,8,-9,0x00f5c4,0.65),
+];
+crystals.forEach(c=>scene.add(c));
+
+// Rings
+function makeRing(x,y,z,color){
+  const m=new THREE.Mesh(new THREE.TorusGeometry(1.2,0.05,8,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.18}));
+  m.position.set(x,y,z);m.userData={speed:Math.random()*0.3+0.1,offset:Math.random()*Math.PI*2};return m;
+}
+[makeRing(-4,6,-8,0x00f5c4),makeRing(7,-3,-6,0xa78bfa),makeRing(-9,-2,-9,0xff6b6b)].forEach(r=>scene.add(r));
+
+// Lights
+scene.add(new THREE.AmbientLight(0xffffff,0.3));
+const l1=new THREE.PointLight(0x00f5c4,1.5,40);l1.position.set(10,10,5);scene.add(l1);
+const l2=new THREE.PointLight(0xa78bfa,1.2,40);l2.position.set(-10,-5,5);scene.add(l2);
+const l3=new THREE.PointLight(0xff6b6b,0.8,40);l3.position.set(0,-10,3);scene.add(l3);
+
+let tx=0,ty=0,cx=0,cy=0;
+document.addEventListener('mousemove',e=>{tx=(e.clientX/window.innerWidth-0.5)*2;ty=(e.clientY/window.innerHeight-0.5)*2;});
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+
+const clock=new THREE.Clock();
+(function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  cx+=(tx-cx)*0.02;cy+=(ty-cy)*0.02;
+  particles.rotation.y=t*0.02+cx*0.15;particles.rotation.x=cy*0.08;
+  crystals.forEach(c=>{c.rotation.x=t*c.userData.speed+c.userData.offset;c.rotation.y=t*c.userData.speed*0.7;c.position.y+=Math.sin(t*c.userData.speed+c.userData.offset)*0.002;});
+  camera.position.x=Math.sin(t*0.08)*1.5+cx*1.5;camera.position.y=Math.cos(t*0.06)*0.8+cy*-0.8;camera.lookAt(0,0,0);
+  renderer.render(scene,camera);
+})();
+
+// ─── SCROLL REVEAL ────────────────────────────────────────
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
